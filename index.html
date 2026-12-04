@@ -167,10 +167,15 @@ document.write('<link rel="stylesheet" href="style.css?v='+v+'">');
             >
 
             <select id="sort" class="sort" aria-label="Sort projects">
-                <option value="updated">Recently updated</option>
-                <option value="created">Recently created</option>
-                <option value="name">Name</option>
-                <option value="stars">Stars</option>
+                <option value="updated-desc">Recently updated</option>
+                <option value="pushed-desc">Recently pushed</option>
+                <option value="created-desc">Recently created</option>
+                <option value="created-asc">Oldest created</option>
+                <option value="name-asc">Name A–Z</option>
+                <option value="name-desc">Name Z–A</option>
+                <option value="stars-desc">Most stars</option>
+                <option value="stars-asc">Fewest stars</option>
+                <option value="forks-desc">Most forks</option>
             </select>
         </div>
     </div>
