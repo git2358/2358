@@ -253,6 +253,7 @@ function createRepositorySignature(data) {
             name: repo.name || "",
             fork: repo.fork === true,
             updated_at: repo.updated_at || "",
+            pushed_at: repo.pushed_at || "",
             created_at: repo.created_at || "",
             description: repo.description || "",
             topics: Array.isArray(repo.topics)
@@ -604,37 +605,39 @@ function renderRepositories() {
     const descending = sort.endsWith("-desc");
     const key = sort.split("-")[0];
 
+    const compareDates = (aValue, bValue) => {
+        const aTime = aValue ? Date.parse(aValue) : NaN;
+        const bTime = bValue ? Date.parse(bValue) : NaN;
+        const aValid = Number.isFinite(aTime);
+        const bValid = Number.isFinite(bTime);
+
+        if (!aValid && !bValid) return 0;
+        if (!aValid) return 1;
+        if (!bValid) return -1;
+        return aTime - bTime;
+    };
+
     filtered.sort((a, b) => {
         let result = 0;
 
         if (key === "name") {
             result = String(a.full_name || a.name || "")
-                .localeCompare(
-                    String(b.full_name || b.name || ""),
-                    undefined,
-                    { sensitivity: "base" }
-                );
+                .localeCompare(String(b.full_name || b.name || ""), undefined, { sensitivity: "base" });
+        } else if (key === "stars" || key === "forks") {
+            const field = key === "stars" ? "stargazers_count" : "forks_count";
+            result = Number(a[field] || 0) - Number(b[field] || 0);
         } else {
-            const fields = {
-                updated: "updated_at",
-                pushed: "pushed_at",
-                created: "created_at",
-                stars: "stargazers_count",
-                forks: "forks_count"
-            };
-            const field = fields[key];
-
-            if (key === "stars" || key === "forks") {
-                result = Number(a[field] || 0) - Number(b[field] || 0);
-            } else {
-                const aDate = new Date(a[field] || 0).getTime();
-                const bDate = new Date(b[field] || 0).getTime();
-                result = (Number.isFinite(aDate) ? aDate : 0) -
-                    (Number.isFinite(bDate) ? bDate : 0);
+            const field = key === "updated" ? "updated_at" :
+                key === "pushed" ? "pushed_at" : "created_at";
+            result = compareDates(a[field], b[field]);
+            if (result === 0 && key === "updated") {
+                result = compareDates(a.pushed_at, b.pushed_at);
             }
         }
 
-        return descending ? -result : result;
+        if (result !== 0) return descending ? -result : result;
+        return String(a.full_name || a.name || "")
+            .localeCompare(String(b.full_name || b.name || ""), undefined, { sensitivity: "base" });
     });
 
     if (!filtered.length) {
@@ -904,32 +907,19 @@ searchInput.addEventListener(
  * ============================================================
  */
 
-const savedSort =
-    localStorage.getItem("git2358-sort");
+const SORT_STORAGE_KEY = "git2358-sort";
 
 const validSorts = [
-    "updated-desc",
-    "pushed-desc",
-    "created-desc",
-    "created-asc",
-    "name-asc",
-    "name-desc",
-    "stars-desc",
-    "stars-asc",
-    "forks-desc"
+    "updated-desc", "pushed-desc", "created-desc", "created-asc",
+    "name-asc", "name-desc", "stars-desc", "stars-asc", "forks-desc"
 ];
 
-if (savedSort === "updated") {
-    sortSelect.value = "updated-desc";
-}
-
-if (validSorts.includes(savedSort)) {
-    sortSelect.value = savedSort;
-}
+const savedSort = localStorage.getItem(SORT_STORAGE_KEY);
+sortSelect.value = validSorts.includes(savedSort) ? savedSort : "pushed-desc";
 
 sortSelect.addEventListener("change", () => {
     localStorage.setItem(
-        "git2358-sort",
+        SORT_STORAGE_KEY,
         sortSelect.value
     );
 
