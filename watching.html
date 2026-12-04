@@ -421,7 +421,7 @@ function sortRepositories(items) {
     if (!aValid && !bValid) return 0;
     if (!aValid) return 1;
     if (!bValid) return -1;
-    return aTime - bTime;
+    return descending ? bTime - aTime : aTime - bTime;
   }
 
   return items.sort((a, b) => {
@@ -439,6 +439,7 @@ function sortRepositories(items) {
       if (result === 0 && key === "updated") {
         result = compareDates(a.pushed_at, b.pushed_at);
       }
+      if (result !== 0) return result;
     }
     if (result !== 0) return descending ? -result : result;
     return String(a.full_name || a.name || "")
