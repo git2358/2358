@@ -614,7 +614,7 @@ function renderRepositories() {
         if (!aValid && !bValid) return 0;
         if (!aValid) return 1;
         if (!bValid) return -1;
-        return aTime - bTime;
+        return descending ? bTime - aTime : aTime - bTime;
     };
 
     filtered.sort((a, b) => {
@@ -633,6 +633,7 @@ function renderRepositories() {
             if (result === 0 && key === "updated") {
                 result = compareDates(a.pushed_at, b.pushed_at);
             }
+            if (result !== 0) return result;
         }
 
         if (result !== 0) return descending ? -result : result;
