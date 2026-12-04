@@ -601,44 +601,41 @@ function renderRepositories() {
         });
 
     const sort = sortSelect.value;
+    const descending = sort.endsWith("-desc");
+    const key = sort.split("-")[0];
 
-    if (sort === "updated") {
-        filtered.sort((a, b) => {
-            return (
-                new Date(b.updated_at || 0) -
-                new Date(a.updated_at || 0)
-            );
-        });
-    }
+    filtered.sort((a, b) => {
+        let result = 0;
 
-    if (sort === "created") {
-        filtered.sort((a, b) => {
-            return (
-                new Date(b.created_at || 0) -
-                new Date(a.created_at || 0)
-            );
-        });
-    }
-
-    if (sort === "name") {
-        filtered.sort((a, b) => {
-            return String(a.name || "")
+        if (key === "name") {
+            result = String(a.full_name || a.name || "")
                 .localeCompare(
-                    String(b.name || ""),
+                    String(b.full_name || b.name || ""),
                     undefined,
                     { sensitivity: "base" }
                 );
-        });
-    }
+        } else {
+            const fields = {
+                updated: "updated_at",
+                pushed: "pushed_at",
+                created: "created_at",
+                stars: "stargazers_count",
+                forks: "forks_count"
+            };
+            const field = fields[key];
 
-    if (sort === "stars") {
-        filtered.sort((a, b) => {
-            return (
-                Number(b.stargazers_count || 0) -
-                Number(a.stargazers_count || 0)
-            );
-        });
-    }
+            if (key === "stars" || key === "forks") {
+                result = Number(a[field] || 0) - Number(b[field] || 0);
+            } else {
+                const aDate = new Date(a[field] || 0).getTime();
+                const bDate = new Date(b[field] || 0).getTime();
+                result = (Number.isFinite(aDate) ? aDate : 0) -
+                    (Number.isFinite(bDate) ? bDate : 0);
+            }
+        }
+
+        return descending ? -result : result;
+    });
 
     if (!filtered.length) {
         reposContainer.innerHTML = `
@@ -911,11 +908,20 @@ const savedSort =
     localStorage.getItem("git2358-sort");
 
 const validSorts = [
-    "updated",
-    "created",
-    "name",
-    "stars"
+    "updated-desc",
+    "pushed-desc",
+    "created-desc",
+    "created-asc",
+    "name-asc",
+    "name-desc",
+    "stars-desc",
+    "stars-asc",
+    "forks-desc"
 ];
+
+if (savedSort === "updated") {
+    sortSelect.value = "updated-desc";
+}
 
 if (validSorts.includes(savedSort)) {
     sortSelect.value = savedSort;
