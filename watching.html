@@ -166,9 +166,10 @@ document.write('<link rel="stylesheet" href="style.css?v=' + v + '">');
       <select id="language" class="watch-filter" aria-label="Filter by language">
         <option value="">All languages</option>
       </select>
-      <select id="sort" class="sort" aria-label="Sort repositories">
+      <select id="sort" class="sort" aria-label="Sort repositories"><option value="pushed-desc">Recently pushed</option>
+                
         <option value="updated-desc">Recently updated</option>
-        <option value="pushed-desc">Recently pushed</option>
+        
         <option value="created-desc">Recently created</option>
         <option value="created-asc">Oldest created</option>
         <option value="name-asc">Name A–Z</option>
@@ -412,19 +413,36 @@ function sortRepositories(items) {
   const descending = choice.endsWith("-desc");
   const key = choice.split("-")[0];
 
+  function compareDates(aValue, bValue) {
+    const aTime = aValue ? Date.parse(aValue) : NaN;
+    const bTime = bValue ? Date.parse(bValue) : NaN;
+    const aValid = Number.isFinite(aTime);
+    const bValid = Number.isFinite(bTime);
+    if (!aValid && !bValid) return 0;
+    if (!aValid) return 1;
+    if (!bValid) return -1;
+    return aTime - bTime;
+  }
+
   return items.sort((a, b) => {
     let result = 0;
     if (key === "name") {
-      result = String(a.full_name || "").localeCompare(String(b.full_name || ""), undefined, {sensitivity:"base"});
+      result = String(a.full_name || a.name || "")
+        .localeCompare(String(b.full_name || b.name || ""), undefined, {sensitivity:"base"});
+    } else if (key === "stars" || key === "forks") {
+      const field = key === "stars" ? "stargazers_count" : "forks_count";
+      result = Number(a[field] || 0) - Number(b[field] || 0);
     } else {
-      const field = key === "updated" ? "updated_at" : key === "pushed" ? "pushed_at" : key === "created" ? "created_at" : key === "stars" ? "stargazers_count" : "forks_count";
-      if (key === "stars" || key === "forks") {
-        result = Number(a[field] || 0) - Number(b[field] || 0);
-      } else {
-        result = new Date(a[field] || 0).getTime() - new Date(b[field] || 0).getTime();
+      const field = key === "updated" ? "updated_at" :
+        key === "pushed" ? "pushed_at" : "created_at";
+      result = compareDates(a[field], b[field]);
+      if (result === 0 && key === "updated") {
+        result = compareDates(a.pushed_at, b.pushed_at);
       }
     }
-    return descending ? -result : result;
+    if (result !== 0) return descending ? -result : result;
+    return String(a.full_name || a.name || "")
+      .localeCompare(String(b.full_name || b.name || ""), undefined, {sensitivity:"base"});
   });
 }
 
@@ -563,9 +581,20 @@ disconnectButton.addEventListener("click", () => {
 });
 tokenPanel.appendChild(disconnectButton);
 
+const SORT_STORAGE_KEY = "2358_watching_sort";
+const VALID_SORTS = [
+  "updated-desc", "pushed-desc", "created-desc", "created-asc",
+  "name-asc", "name-desc", "stars-desc", "stars-asc", "forks-desc"
+];
+const savedSort = localStorage.getItem(SORT_STORAGE_KEY);
+sortSelect.value = VALID_SORTS.includes(savedSort) ? savedSort : "pushed-desc";
+
 searchInput.addEventListener("input", renderRepositories);
 languageSelect.addEventListener("change", renderRepositories);
-sortSelect.addEventListener("change", renderRepositories);
+sortSelect.addEventListener("change", () => {
+  localStorage.setItem(SORT_STORAGE_KEY, sortSelect.value);
+  renderRepositories();
+});
 
 const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
 if (savedToken) {
